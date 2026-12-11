@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TransFlow
 
-## Getting Started
+TransFlow is a transporter trip and payment ledger with no login or administrator account. It supports multiple supplier profiles, daily trip entry, payment tracking, Excel import/export, and JSON backups.
 
-First, run the development server:
+Anyone who can reach the app can view, change, or delete its data and use its import, export, and backup features. Run it only on a trusted local or private network; do not expose it to the public internet.
 
-```bash
+## Requirements
+
+- Node.js 20.9 or newer
+- npm
+- A MongoDB Atlas cluster (or another MongoDB replica set)
+
+## MongoDB Atlas setup
+
+1. Create an Atlas cluster and a database user.
+2. In **Network Access**, allow the IP address of the machine that runs TransFlow.
+3. Copy the cluster connection string. Replace its username, password, and cluster host as needed; URL-encode special characters in the password.
+4. Copy `.env.example` to `.env` and set `DATABASE_URL` to that connection string.
+
+TransFlow uses Mongoose schemas and models. MongoDB creates collections and indexes when the app connects. Trip numbering, Excel imports, and backup restoration use transactions, so use Atlas or another MongoDB replica set.
+
+## Run locally
+
+```powershell
+npm install
+Copy-Item .env.example .env
+# Edit .env and paste your MongoDB Atlas connection string
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The workspace opens without sign-in.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No seed or schema push command is needed. Mongoose creates collections and indexes when the app connects. Existing local records are not automatically copied into MongoDB.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Included workflows
 
-## Learn More
+- Create, rename, and delete supplier profiles; each profile owns its own trips and sequence numbers.
+- Add trips with date and loading-point defaults, prior-rate suggestions, driver/truck autocomplete, and automatic balance calculation.
+- Search and filter trips, edit cells inline, and mark remaining supplier balances paid.
+- Import `.xlsx` workbooks using the trip sheet headers and export a profile, filtered range, or all profiles.
+- Download and restore a full JSON backup. Restoring replaces the current profiles and trips after confirmation.
+- Switch between light and dark themes; layout adapts to phone-sized screens.
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+npm run dev
+npm run lint
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Keep the Atlas database credentials private, restrict network access to trusted IPs, and configure regular backups before using this for live business records.
