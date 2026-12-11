@@ -273,13 +273,18 @@ function TripsTable({
         <thead>
           <tr>
             <th><button className="table-cell-button" onClick={() => toggleSort("tripNumber")} type="button">SL / Trip ID</button></th>
-            {editableColumns.slice(0, 5).map((column) => (
-              <th key={column.key}>
-                {column.key === "loadingDate" || column.key === "supplierRate"
-                  ? <button className="table-cell-button" onClick={() => toggleSort(column.key)} type="button">{column.label}</button>
-                  : column.label}
-              </th>
-            ))}
+            {editableColumns.slice(0, 5).map((column) => {
+              const sortKey = column.key === "loadingDate"
+                ? "loadingDate"
+                : column.key === "supplierRate" ? "supplierRate" : null;
+              return (
+                <th key={column.key}>
+                  {sortKey
+                    ? <button className="table-cell-button" onClick={() => toggleSort(sortKey)} type="button">{column.label}</button>
+                    : column.label}
+                </th>
+              );
+            })}
             <th>Transporter (supplier)</th>
             {editableColumns.slice(5, 8).map((column) => <th key={column.key}>{column.label}</th>)}
             <th><button className="table-cell-button" onClick={() => toggleSort("supplierBalance")} type="button">Balance</button></th>
