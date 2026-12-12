@@ -23,7 +23,7 @@ const tripFields = z.object({
   gatePassCharges: z.number().finite().nonnegative().default(0),
   washingCharges: z.number().finite().nonnegative().default(0),
   inspectionCharges: z.number().finite().nonnegative().default(0),
-  offloadingDate: dateString.nullable().optional(),
+  offloadingDate: dateString.nullable().default(null),
   offloadingPoint: z.string().trim().max(80).default(""),
   loadingNote: z.string().trim().max(120).default(""),
   loadingPoint: z.string().trim().min(1).max(80),
