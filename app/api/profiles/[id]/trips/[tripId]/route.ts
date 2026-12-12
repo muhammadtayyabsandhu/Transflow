@@ -10,12 +10,23 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (!isMongoId(id) || !isMongoId(tripId)) {
     return Response.json({ error: "Trip not found." }, { status: 404 });
   }
-  const parsed = tripUpdateSchema.safeParse(await request.json());
+  const raw = await request.json();
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return Response.json({ error: "Check the trip details." }, { status: 400 });
+  }
+  const parsed = tripUpdateSchema.safeParse(raw);
   if (!parsed.success) {
     return Response.json({ error: parsed.error.issues[0]?.message ?? "Check the trip details." }, { status: 400 });
   }
 
-  const { confirmOverpayment, ...changes } = parsed.data;
+  const suppliedKeys = new Set(Object.keys(raw));
+  const { confirmOverpayment, ...validatedChanges } = parsed.data;
+  const changes = Object.fromEntries(
+    Object.entries(validatedChanges).filter(([key]) => suppliedKeys.has(key)),
+  );
+  if (!Object.keys(changes).length) {
+    return Response.json({ error: "Select at least one trip field to update." }, { status: 400 });
+  }
   await connectToDatabase();
   const current = await TripModel.findOne({ _id: tripId, profileId: id });
   if (!current) return Response.json({ error: "Trip not found." }, { status: 404 });

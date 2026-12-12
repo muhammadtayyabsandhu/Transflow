@@ -45,6 +45,7 @@ type EditableKey =
   | "gatePassCharges" | "washingCharges" | "inspectionCharges" | "offloadingDate"
   | "offloadingPoint" | "loadingNote" | "loadingPoint" | "paidTo" | "supplierRate"
   | "paidAdvance" | "paidDate";
+type TripEdits = Partial<Record<EditableKey, string>>;
 
 const editableColumns: Array<{ key: EditableKey; label: string; type: "text" | "date" | "number" }> = [
   { key: "loadingDate", label: "Loading date", type: "date" },
@@ -196,7 +197,7 @@ function TripsTable({
   profileId,
   profileName,
   loading,
-  onUpdated,
+  onSaveChanges,
   onDeleted,
   onPaid,
 }: {
@@ -204,11 +205,13 @@ function TripsTable({
   profileId: string;
   profileName: string;
   loading: boolean;
-  onUpdated: (tripId: string, key: EditableKey, value: string) => Promise<void>;
+  onSaveChanges: (tripId: string, changes: TripEdits) => Promise<boolean>;
   onDeleted: (trip: Trip) => void;
   onPaid: (trip: Trip) => void;
 }) {
   const [editing, setEditing] = useState<{ tripId: string; key: EditableKey } | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, TripEdits>>({});
+  const [savingTripId, setSavingTripId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("loadingDate");
   const [descending, setDescending] = useState(true);
 
@@ -236,28 +239,39 @@ function TripsTable({
 
   function editableCell(trip: Trip, key: EditableKey) {
     const column = editableColumns.find((item) => item.key === key)!;
-    const current = trip[key] ?? "";
+    const savedValue = trip[key] ?? "";
+    const previousDraft = drafts[trip.id]?.[key];
+    const current = previousDraft ?? String(savedValue);
     if (editing?.tripId === trip.id && editing.key === key) {
       return (
         <input
           autoFocus
           className="cell-input"
           min={column.type === "number" ? 0 : undefined}
-          onBlur={(event) => {
-            setEditing(null);
-            const value = event.currentTarget.value;
-            if (String(current ?? "") !== value) void onUpdated(trip.id, key, value);
-          }}
+          onBlur={() => setEditing(null)}
+          onChange={(event) => setDrafts((existing) => ({
+            ...existing,
+            [trip.id]: { ...existing[trip.id], [key]: event.target.value },
+          }))}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
             if (event.key === "Escape") {
-              event.currentTarget.value = String(current);
+              event.currentTarget.value = current;
+              setDrafts((existing) => {
+                const rowDraft = { ...existing[trip.id] };
+                if (previousDraft === undefined) delete rowDraft[key];
+                else rowDraft[key] = previousDraft;
+                const next = { ...existing };
+                if (Object.keys(rowDraft).length) next[trip.id] = rowDraft;
+                else delete next[trip.id];
+                return next;
+              });
               event.currentTarget.blur();
             }
           }}
           step={column.type === "number" ? "0.01" : undefined}
           type={column.type}
-          defaultValue={String(current)}
+          defaultValue={current}
         />
       );
     }
@@ -274,6 +288,23 @@ function TripsTable({
           : current || <span style={{ color: "#b1bbb6" }}>—</span>}
       </button>
     );
+  }
+
+  async function saveDraft(tripId: string) {
+    const changes = drafts[tripId];
+    if (!changes || !Object.keys(changes).length) return;
+    setSavingTripId(tripId);
+    try {
+      if (await onSaveChanges(tripId, changes)) {
+        setDrafts((existing) => {
+          const next = { ...existing };
+          delete next[tripId];
+          return next;
+        });
+      }
+    } finally {
+      setSavingTripId(null);
+    }
   }
 
   if (loading) {
@@ -316,6 +347,18 @@ function TripsTable({
               </td>
               <td>
                 <div className="table-actions">
+                  {drafts[trip.id] && (
+                    <>
+                      <Button disabled={savingTripId === trip.id} onClick={() => void saveDraft(trip.id)} size="small">
+                        {savingTripId === trip.id ? "Saving…" : "Save"}
+                      </Button>
+                      <Button disabled={savingTripId === trip.id} onClick={() => setDrafts((existing) => {
+                        const next = { ...existing };
+                        delete next[trip.id];
+                        return next;
+                      })} size="small" variant="secondary">Cancel</Button>
+                    </>
+                  )}
                   {trip.supplierBalance > 0 && (
                     <button className="icon-button" onClick={() => onPaid(trip)} title="Mark balance paid" type="button"><CheckCheck size={15} /></button>
                   )}
@@ -719,29 +762,44 @@ export function TransflowApp() {
   }
 
   async function updateTrip(tripId: string, key: EditableKey, rawValue: string) {
+    await saveTripChanges(tripId, { [key]: rawValue });
+  }
+
+  async function saveTripChanges(tripId: string, rawChanges: TripEdits): Promise<boolean> {
     const trip = trips.find((item) => item.id === tripId);
-    if (!trip) return;
+    if (!trip) return false;
     const numericKeys: EditableKey[] = ["supplierRate", "paidAdvance", "naqalPermitCharges", "waitingCharges", "gatePassCharges", "washingCharges", "inspectionCharges"];
-    const value: unknown = numericKeys.includes(key)
-      ? Number(rawValue)
-      : key === "paidDate" && rawValue === "" ? null : rawValue;
-    if (numericKeys.includes(key) && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
-      toast.error("Enter a valid non-negative amount.");
-      return;
+    const changes: Record<string, unknown> = {};
+    for (const [field, rawValue] of Object.entries(rawChanges) as Array<[EditableKey, string]>) {
+      if (numericKeys.includes(field)) {
+        const amount = Number(rawValue);
+        if (!Number.isFinite(amount) || amount < 0) {
+          toast.error("Enter a valid non-negative amount.");
+          return false;
+        }
+        changes[field] = amount;
+      } else {
+        changes[field] = (field === "paidDate" || field === "offloadingDate") && rawValue === ""
+          ? null
+          : rawValue;
+      }
     }
-    const rate = key === "supplierRate" ? Number(value) : trip.supplierRate;
-    const advance = key === "paidAdvance" ? Number(value) : trip.paidAdvance;
-    const confirmOverpayment = advance > rate;
-    if (confirmOverpayment && !window.confirm("The advance is higher than the supplier rate. Save this change anyway?")) return;
+    const rate = rawChanges.supplierRate !== undefined ? Number(rawChanges.supplierRate) : trip.supplierRate;
+    const advance = rawChanges.paidAdvance !== undefined ? Number(rawChanges.paidAdvance) : trip.paidAdvance;
+    const paymentChanged = rawChanges.supplierRate !== undefined || rawChanges.paidAdvance !== undefined;
+    const confirmOverpayment = paymentChanged && advance > rate;
+    if (confirmOverpayment && !window.confirm("The advance is higher than the supplier rate. Save this change anyway?")) return false;
     try {
       await requestJSON(`/api/profiles/${profileId}/trips/${tripId}`, {
         method: "PATCH",
-        body: JSON.stringify({ [key]: value, ...(confirmOverpayment ? { confirmOverpayment: true } : {}) }),
+        body: JSON.stringify({ ...changes, ...(confirmOverpayment ? { confirmOverpayment: true } : {}) }),
       });
       toast.success("Trip updated.");
       await Promise.all([loadTrips(profileId), loadProfiles()]);
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update this trip.");
+      return false;
     }
   }
 
@@ -965,7 +1023,7 @@ export function TransflowApp() {
               {view === "today" && trips.length === 0 && !tripsLoading ? (
                 <div className="card"><EmptyState title="No trips recorded today" copy="When you add a trip for today, it will appear here for quick payment updates." /></div>
               ) : (
-                <TripsTable loading={tripsLoading || tripsProfileId !== profileId} onDeleted={(trip) => void deleteTrip(trip)} onPaid={(trip) => void markPaid(trip)} onUpdated={updateTrip} profileId={profileId} profileName={activeProfile.name} trips={filteredTrips} />
+                <TripsTable loading={tripsLoading || tripsProfileId !== profileId} onDeleted={(trip) => void deleteTrip(trip)} onPaid={(trip) => void markPaid(trip)} onSaveChanges={saveTripChanges} profileId={profileId} profileName={activeProfile.name} trips={filteredTrips} />
               )}
             </>
           )}
