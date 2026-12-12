@@ -19,6 +19,17 @@ const backupSchema = z.object({
       supplierRate: z.number().finite().nonnegative(),
       paidAdvance: z.number().finite().nonnegative(),
       paidDate: dateString.nullable().optional(),
+      containerNumber: z.string().default(""),
+      containerSize: z.string().default(""),
+      esrNumber: z.string().default(""),
+      naqalPermitNumber: z.string().default(""),
+      naqalPermitCharges: z.number().finite().nonnegative().default(0),
+      waitingCharges: z.number().finite().nonnegative().default(0),
+      gatePassCharges: z.number().finite().nonnegative().default(0),
+      washingCharges: z.number().finite().nonnegative().default(0),
+      inspectionCharges: z.number().finite().nonnegative().default(0),
+      offloadingDate: dateString.nullable().optional(),
+      offloadingPoint: z.string().default(""),
     })),
   })),
 });
@@ -30,7 +41,7 @@ export async function GET() {
     name,
     trips: await TripModel.find({ profileId: _id })
       .sort({ loadingDate: 1, tripNumber: 1 })
-      .select("tripNumber loadingDate driverName truckNumber loadingNote loadingPoint paidTo supplierRate paidAdvance paidDate")
+      .select("tripNumber loadingDate driverName truckNumber loadingNote loadingPoint paidTo supplierRate paidAdvance paidDate containerNumber containerSize esrNumber naqalPermitNumber naqalPermitCharges waitingCharges gatePassCharges washingCharges inspectionCharges offloadingDate offloadingPoint")
       .lean(),
   })));
   return Response.json({
@@ -38,8 +49,13 @@ export async function GET() {
     backedUpAt: new Date().toISOString(),
     profiles: entries.map(({ name, trips }) => ({
       name,
-      trips: trips.map(({ tripNumber, loadingDate, driverName, truckNumber, loadingNote, loadingPoint, paidTo, supplierRate, paidAdvance, paidDate }) => ({
+      trips: trips.map(({ tripNumber, loadingDate, driverName, truckNumber, loadingNote, loadingPoint, paidTo, supplierRate, paidAdvance, paidDate, containerNumber, containerSize, esrNumber, naqalPermitNumber, naqalPermitCharges, waitingCharges, gatePassCharges, washingCharges, inspectionCharges, offloadingDate, offloadingPoint }) => ({
         tripNumber, loadingDate, driverName, truckNumber, loadingNote, loadingPoint, paidTo, supplierRate, paidAdvance, paidDate,
+        containerNumber: containerNumber ?? "", containerSize: containerSize ?? "", esrNumber: esrNumber ?? "",
+        naqalPermitNumber: naqalPermitNumber ?? "", naqalPermitCharges: naqalPermitCharges ?? 0,
+        waitingCharges: waitingCharges ?? 0, gatePassCharges: gatePassCharges ?? 0,
+        washingCharges: washingCharges ?? 0, inspectionCharges: inspectionCharges ?? 0,
+        offloadingDate: offloadingDate ?? null, offloadingPoint: offloadingPoint ?? "",
       })),
     })),
   });

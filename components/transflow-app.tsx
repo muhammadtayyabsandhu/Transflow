@@ -39,12 +39,28 @@ import type { ProfileSummary, Trip, TripDraft, TripFilters } from "@/lib/types";
 
 type View = "profiles" | "overview" | "trips" | "today";
 type SortKey = "tripNumber" | "loadingDate" | "supplierRate" | "supplierBalance";
-type EditableKey = "loadingDate" | "driverName" | "truckNumber" | "loadingNote" | "loadingPoint" | "paidTo" | "supplierRate" | "paidAdvance" | "paidDate";
+type EditableKey =
+  | "loadingDate" | "driverName" | "truckNumber" | "containerNumber" | "containerSize"
+  | "esrNumber" | "naqalPermitNumber" | "naqalPermitCharges" | "waitingCharges"
+  | "gatePassCharges" | "washingCharges" | "inspectionCharges" | "offloadingDate"
+  | "offloadingPoint" | "loadingNote" | "loadingPoint" | "paidTo" | "supplierRate"
+  | "paidAdvance" | "paidDate";
 
 const editableColumns: Array<{ key: EditableKey; label: string; type: "text" | "date" | "number" }> = [
   { key: "loadingDate", label: "Loading date", type: "date" },
   { key: "driverName", label: "Driver name", type: "text" },
-  { key: "truckNumber", label: "Truck no", type: "text" },
+  { key: "truckNumber", label: "Truck number", type: "text" },
+  { key: "containerNumber", label: "Container number", type: "text" },
+  { key: "containerSize", label: "Container size", type: "text" },
+  { key: "esrNumber", label: "ESR number", type: "text" },
+  { key: "naqalPermitNumber", label: "Naqal seekah permit", type: "text" },
+  { key: "naqalPermitCharges", label: "Permit charges", type: "number" },
+  { key: "waitingCharges", label: "Waiting charges", type: "number" },
+  { key: "gatePassCharges", label: "Gate pass charges", type: "number" },
+  { key: "washingCharges", label: "Washing charges", type: "number" },
+  { key: "inspectionCharges", label: "Inspection charges", type: "number" },
+  { key: "offloadingDate", label: "Off-loading date", type: "date" },
+  { key: "offloadingPoint", label: "Off-loading point", type: "text" },
   { key: "loadingNote", label: "Loading note / DO", type: "text" },
   { key: "loadingPoint", label: "Loading point", type: "text" },
   { key: "paidTo", label: "Paid to", type: "text" },
@@ -155,15 +171,15 @@ function ProfileFormDialog({
 
   return (
     <Dialog
-      description={profile ? "Update the transporter profile name." : "Create a dedicated trip ledger for a transporter."}
+      description={profile ? "Update the company name." : "Create a dedicated trip ledger for a company."}
       onOpenChange={onOpenChange}
       open={open}
-      title={profile ? "Rename profile" : "Add a profile"}
+      title={profile ? "Rename company" : "Add company"}
     >
       <form onSubmit={submit}>
         <label className="form-field">
-          <span className="form-label">Transporter / supplier name</span>
-          <input autoFocus className="input" defaultValue={profile?.name ?? ""} key={profile?.id ?? "new"} maxLength={80} name="name" placeholder="e.g. AMJAD" required />
+          <span className="form-label">Company / transporter name</span>
+          <input autoFocus className="input" defaultValue={profile?.name ?? ""} key={profile?.id ?? "new"} maxLength={80} name="name" placeholder="Write your company name" required />
         </label>
         {error && <div className="field-error" role="alert">{error}</div>}
         <div className="form-actions">
@@ -253,7 +269,7 @@ function TripsTable({
         title={`Click to edit ${column.label.toLowerCase()}`}
         type="button"
       >
-        {key === "supplierRate" || key === "paidAdvance"
+        {["supplierRate", "paidAdvance", "naqalPermitCharges", "waitingCharges", "gatePassCharges", "washingCharges", "inspectionCharges"].includes(key)
           ? currency(Number(current))
           : current || <span style={{ color: "#b1bbb6" }}>—</span>}
       </button>
@@ -273,22 +289,13 @@ function TripsTable({
         <thead>
           <tr>
             <th><button className="table-cell-button" onClick={() => toggleSort("tripNumber")} type="button">SL / Trip ID</button></th>
-            {editableColumns.slice(0, 5).map((column) => {
-              const sortKey = column.key === "loadingDate"
-                ? "loadingDate"
-                : column.key === "supplierRate" ? "supplierRate" : null;
-              return (
-                <th key={column.key}>
-                  {sortKey
-                    ? <button className="table-cell-button" onClick={() => toggleSort(sortKey)} type="button">{column.label}</button>
-                    : column.label}
-                </th>
-              );
-            })}
+            {editableColumns.map((column) => (
+              <th key={column.key}>{column.key === "loadingDate"
+                ? <button className="table-cell-button" onClick={() => toggleSort("loadingDate")} type="button">{column.label}</button>
+                : column.label}</th>
+            ))}
             <th>Transporter (supplier)</th>
-            {editableColumns.slice(5, 8).map((column) => <th key={column.key}>{column.label}</th>)}
             <th><button className="table-cell-button" onClick={() => toggleSort("supplierBalance")} type="button">Balance</button></th>
-            <th>{editableColumns[8].label}</th>
             <th>Payment</th>
             <th aria-label="Actions" />
           </tr>
@@ -297,13 +304,11 @@ function TripsTable({
           {sortedTrips.map((trip) => (
             <tr key={`${profileId}-${trip.id}`}>
               <td className="trip-number">#{String(trip.tripNumber).padStart(3, "0")}</td>
-              {editableColumns.slice(0, 5).map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
+              {editableColumns.map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
               <td>{profileName}</td>
-              {editableColumns.slice(5, 8).map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
               <td>
                 <span className={`balance-badge ${trip.supplierBalance > 0 ? "due" : "clear"}`}>{currency(trip.supplierBalance)}</span>
               </td>
-              <td>{editableCell(trip, "paidDate")}</td>
               <td>
                 <span className={`balance-badge ${trip.supplierBalance > 0 ? "due" : "clear"}`}>
                   {trip.supplierBalance > 0 ? "Due" : "Cleared"}
@@ -322,11 +327,9 @@ function TripsTable({
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={8}>TOTAL · {trips.length} {trips.length === 1 ? "trip" : "trips"}</td>
-            <td className="table-total">{currency(totals.rate)}</td>
-            <td className="table-total">{currency(totals.advance)}</td>
+            <td colSpan={editableColumns.length + 2}>TOTAL · {trips.length} {trips.length === 1 ? "trip" : "trips"}</td>
             <td className="table-total">{currency(totals.balance)}</td>
-            <td colSpan={3} />
+            <td colSpan={2} />
           </tr>
         </tfoot>
       </table>
@@ -354,14 +357,14 @@ function ProfilesHome({
   return (
     <>
       <header className="page-header">
-        <div><h1 className="page-title">Your profiles</h1><p className="page-subtitle">Transporters and suppliers, each with a separate trip ledger.</p></div>
+        <div><h1 className="page-title">Company profiles</h1><p className="page-subtitle">Companies and transporters, each with a separate trip ledger.</p></div>
         <div className="page-actions">
-          {profiles.length > 0 && <Button onClick={onExportAll} variant="secondary"><FileSpreadsheet size={14} />Export all profiles</Button>}
-          <Button onClick={onCreate}><Plus size={15} />Add profile</Button>
+          {profiles.length > 0 && <Button onClick={onExportAll} variant="secondary"><FileSpreadsheet size={14} />Export all companies</Button>}
+          <Button onClick={onCreate}><Plus size={15} />Add company</Button>
         </div>
       </header>
-      {loading ? <LoadingState label="Loading profiles…" /> : profiles.length === 0 ? (
-        <div className="card"><EmptyState title="Create your first transporter profile" copy="Each profile keeps its own trips, advances, balances, and exports." icon={<Truck size={22} />} /></div>
+      {loading ? <LoadingState label="Loading companies…" /> : profiles.length === 0 ? (
+        <div className="card"><EmptyState title="Create your first company profile" copy="Each company keeps its own trips, advances, balances, and exports." icon={<Truck size={22} />} /></div>
       ) : (
         <div className="profile-cards">
           {profiles.map((profile) => (
@@ -377,12 +380,12 @@ function ProfilesHome({
                 <div><span>Last updated</span><strong>{profile.lastUpdated ? new Date(`${profile.lastUpdated}T12:00:00`).toLocaleDateString("en-AE", { day: "numeric", month: "short", year: "numeric" }) : "—"}</strong></div>
               </div>
               <div className="profile-card-footer">
-                <Button className="profile-open" onClick={() => onSelect(profile)} variant="secondary">Open profile <ArrowRight size={14} /></Button>
-                <button className="icon-button delete-profile" onClick={() => onDelete(profile)} title="Delete profile" type="button"><Trash2 size={15} /></button>
+                <Button className="profile-open" onClick={() => onSelect(profile)} variant="secondary">Open company <ArrowRight size={14} /></Button>
+                <button className="icon-button delete-profile" onClick={() => onDelete(profile)} title="Delete company" type="button"><Trash2 size={15} /></button>
               </div>
             </article>
           ))}
-          <button className="card add-profile-card" onClick={onCreate} type="button"><span className="add-profile-icon"><Plus size={19} /></span><strong>Add another profile</strong><span>Start a new transporter ledger</span></button>
+          <button className="card add-profile-card" onClick={onCreate} type="button"><span className="add-profile-icon"><Plus size={19} /></span><strong>Add another company</strong><span>Start a new company ledger</span></button>
         </div>
       )}
     </>
@@ -661,7 +664,7 @@ export function TransflowApp() {
       if (filters.to && trip.loadingDate > filters.to) return false;
       if (filters.status === "unpaid" && trip.supplierBalance <= 0) return false;
       if (filters.status === "paid" && trip.supplierBalance > 0) return false;
-      if (search && ![trip.driverName, trip.truckNumber, trip.loadingNote, trip.loadingPoint, trip.paidTo].some((value) => value.toLowerCase().includes(search))) return false;
+      if (search && ![trip.driverName, trip.truckNumber, trip.containerNumber, trip.esrNumber, trip.naqalPermitNumber, trip.loadingNote, trip.loadingPoint, trip.offloadingPoint, trip.paidTo].some((value) => String(value ?? "").toLowerCase().includes(search))) return false;
       return true;
     });
   }, [filters, today, trips, view]);
@@ -676,7 +679,7 @@ export function TransflowApp() {
       setProfileId(saved.id);
       setView("overview");
     }
-    toast.success(editingProfile ? "Profile renamed." : "Profile created.");
+    toast.success(editingProfile ? "Company renamed." : "Company created.");
   }
 
   function openCreateProfile() {
@@ -718,10 +721,11 @@ export function TransflowApp() {
   async function updateTrip(tripId: string, key: EditableKey, rawValue: string) {
     const trip = trips.find((item) => item.id === tripId);
     if (!trip) return;
-    const value: unknown = key === "supplierRate" || key === "paidAdvance"
+    const numericKeys: EditableKey[] = ["supplierRate", "paidAdvance", "naqalPermitCharges", "waitingCharges", "gatePassCharges", "washingCharges", "inspectionCharges"];
+    const value: unknown = numericKeys.includes(key)
       ? Number(rawValue)
       : key === "paidDate" && rawValue === "" ? null : rawValue;
-    if ((key === "supplierRate" || key === "paidAdvance") && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
+    if (numericKeys.includes(key) && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
       toast.error("Enter a valid non-negative amount.");
       return;
     }
@@ -870,19 +874,19 @@ export function TransflowApp() {
       </div>
       <div className="side-label">Workspace</div>
       <div className="nav-list">
-        <button className={`nav-link ${view === "profiles" ? "active" : ""}`} onClick={() => { setView("profiles"); setMobileNavOpen(false); }} type="button"><LayoutDashboard size={16} />Profiles</button>
+        <button className={`nav-link ${view === "profiles" ? "active" : ""}`} onClick={() => { setView("profiles"); setMobileNavOpen(false); }} type="button"><LayoutDashboard size={16} />Company profiles</button>
         <button className={`nav-link ${view === "overview" ? "active" : ""}`} disabled={!activeProfile} onClick={() => { setView("overview"); setMobileNavOpen(false); }} type="button"><BarChart3 size={16} />Overview</button>
         <button className={`nav-link ${view === "trips" ? "active" : ""}`} disabled={!activeProfile} onClick={() => { setView("trips"); setMobileNavOpen(false); }} type="button"><Truck size={16} />All trips</button>
         <button className={`nav-link ${view === "today" ? "active" : ""}`} disabled={!activeProfile} onClick={() => { setView("today"); setMobileNavOpen(false); }} type="button"><CalendarDays size={16} />Today <span className="nav-count">{todayCount}</span></button>
       </div>
-      <div className="profile-nav-heading"><span className="side-label">Profiles</span><button aria-label="Add profile" className="icon-button" onClick={openCreateProfile} type="button"><Plus size={15} /></button></div>
+      <div className="profile-nav-heading"><span className="side-label">Companies</span><button aria-label="Add company" className="icon-button" onClick={openCreateProfile} type="button"><Plus size={15} /></button></div>
       <div className="profile-nav">
         {profiles.map((profile) => (
           <button className={`profile-item ${profile.id === profileId ? "selected" : ""}`} key={profile.id} onClick={() => { setProfileId(profile.id); setView("overview"); setFilters(initialFilters); setMobileNavOpen(false); }} type="button">
             <span className="profile-dot">{profile.name.slice(0, 2).toUpperCase()}</span><span className="profile-name">{profile.name}</span><span className="profile-count">{profile.tripCount}</span>
           </button>
         ))}
-        {!profiles.length && !profileLoading && <div className="side-empty">No profiles yet</div>}
+        {!profiles.length && !profileLoading && <div className="side-empty">No companies yet</div>}
       </div>
       <div className="sidebar-spacer" />
       <div className="sidebar-bottom">
@@ -901,7 +905,7 @@ export function TransflowApp() {
         <header className="topbar">
           <div className="topbar-left">
             <button aria-label="Open menu" className="icon-button mobile-menu" onClick={() => setMobileNavOpen(true)} type="button"><Menu size={19} /></button>
-            <div className="breadcrumb"><button className="breadcrumb-link" onClick={() => setView("profiles")} type="button">Profiles</button>{activeProfile && <><span>/</span><strong>{activeProfile.name}</strong></>}</div>
+            <div className="breadcrumb"><button className="breadcrumb-link" onClick={() => setView("profiles")} type="button">Company profiles</button>{activeProfile && <><span>/</span><strong>{activeProfile.name}</strong></>}</div>
           </div>
           <div className="topbar-actions">
             {activeProfile && (view === "trips" || view === "today") && (

@@ -6,7 +6,7 @@ const columns = [
   "SL / Trip ID",
   "Loading date",
   "Driver name",
-  "Truck no",
+  "Truck number",
   "Loading note / DO",
   "Loading point",
   "Transporter (supplier)",
@@ -15,6 +15,17 @@ const columns = [
   "PAID ADV",
   "Supplier balance",
   "PAID DATE",
+  "Container number",
+  "Container size",
+  "ESR number",
+  "Naqal seekah permit number",
+  "Naqal seekah permit charges",
+  "Waiting charges",
+  "Gate pass charges",
+  "Washing charges",
+  "Inspection charges",
+  "Off-loading date",
+  "Off-loading point",
 ];
 
 export class WorkbookImportError extends Error {}
@@ -41,10 +52,10 @@ function addTripSheet(
   worksheet.columns = columns.map((header, index) => ({
     header,
     key: String(index),
-    width: [13, 15, 22, 16, 20, 18, 22, 18, 16, 14, 18, 15][index],
+    width: [13, 15, 22, 16, 20, 18, 22, 18, 16, 14, 18, 15, 18, 16, 16, 24, 20, 18, 18, 18, 20, 16, 18][index],
   }));
   worksheet.views = [{ state: "frozen", ySplit: 1 }];
-  worksheet.autoFilter = { from: "A1", to: "L1" };
+  worksheet.autoFilter = { from: "A1", to: "W1" };
   worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B35" } };
 
@@ -63,6 +74,17 @@ function addTripSheet(
       trip.paidAdvance,
       { formula: `I${rowNumber}-J${rowNumber}`, result: trip.supplierRate - trip.paidAdvance },
       trip.paidDate ?? "",
+      trip.containerNumber ?? "",
+      trip.containerSize ?? "",
+      trip.esrNumber ?? "",
+      trip.naqalPermitNumber ?? "",
+      trip.naqalPermitCharges ?? 0,
+      trip.waitingCharges ?? 0,
+      trip.gatePassCharges ?? 0,
+      trip.washingCharges ?? 0,
+      trip.inspectionCharges ?? 0,
+      trip.offloadingDate ?? "",
+      trip.offloadingPoint ?? "",
     ]);
   });
 
@@ -70,27 +92,31 @@ function addTripSheet(
   const lastDataRow = totalRow - 1;
   worksheet.addRow([
     "TOTAL",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
+    "", "", "", "", "", "", "",
     trips.length ? { formula: `SUM(I2:I${lastDataRow})` } : 0,
     trips.length ? { formula: `SUM(J2:J${lastDataRow})` } : 0,
     trips.length ? { formula: `I${totalRow}-J${totalRow}` } : 0,
-    "",
+    "", "", "", "", "",
+    trips.length ? { formula: `SUM(Q2:Q${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(R2:R${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(S2:S${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(T2:T${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(U2:U${lastDataRow})` } : 0,
+    "", "",
   ]);
   worksheet.getRow(totalRow).font = { bold: true };
   worksheet.getRow(totalRow).border = { top: { style: "thin", color: { argb: "FFCBD5D1" } } };
   worksheet.getColumn(9).numFmt = '"AED" #,##0.00';
   worksheet.getColumn(10).numFmt = '"AED" #,##0.00';
   worksheet.getColumn(11).numFmt = '"AED" #,##0.00';
+  for (const columnNumber of [17, 18, 19, 20, 21]) {
+    worksheet.getColumn(columnNumber).numFmt = '"AED" #,##0.00';
+  }
   worksheet.eachRow((row, rowNumber) => {
     if (rowNumber > 1 && rowNumber < totalRow) {
       row.getCell(2).numFmt = "yyyy-mm-dd";
       row.getCell(12).numFmt = "yyyy-mm-dd";
+      row.getCell(22).numFmt = "yyyy-mm-dd";
     }
   });
 }
@@ -169,6 +195,17 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
   const rateColumn = column("Supplier rate", "Rate");
   const advanceColumn = column("PAID ADV", "Paid advance", "Advance");
   const paidDateColumn = column("PAID DATE", "Paid date");
+  const containerNumberColumn = column("Container number");
+  const containerSizeColumn = column("Container size");
+  const esrNumberColumn = column("ESR number");
+  const permitNumberColumn = column("Naqal seekah permit number", "Naqal seekah permit");
+  const permitChargesColumn = column("Naqal seekah permit charges", "Permit charges");
+  const waitingChargesColumn = column("Waiting charges");
+  const gatePassChargesColumn = column("Gate pass charges");
+  const washingChargesColumn = column("Washing charges");
+  const inspectionChargesColumn = column("Inspection charges");
+  const offloadingDateColumn = column("Off-loading date", "Offloading date");
+  const offloadingPointColumn = column("Off-loading point", "Offloading point");
 
   if (!dateColumn || !driverColumn || !truckColumn || !pointColumn || !rateColumn) {
     throw new WorkbookImportError("The first worksheet is missing required trip columns.");
@@ -186,6 +223,17 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
     supplierRate: number;
     paidAdvance: number;
     paidDate: string | null;
+    containerNumber: string;
+    containerSize: string;
+    esrNumber: string;
+    naqalPermitNumber: string;
+    naqalPermitCharges: number;
+    waitingCharges: number;
+    gatePassCharges: number;
+    washingCharges: number;
+    inspectionCharges: number;
+    offloadingDate: string | null;
+    offloadingPoint: string;
   }> = [];
   const errors: string[] = [];
 
@@ -203,6 +251,11 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
     const rate = Number(get(rateColumn));
     const advanceRaw = advanceColumn ? get(advanceColumn) : 0;
     const advance = advanceRaw == null || advanceRaw === "" ? 0 : Number(advanceRaw);
+    const numberValue = (index?: number) => {
+      if (!index) return 0;
+      const value = get(index);
+      return value == null || value === "" ? 0 : Number(value);
+    };
     const raw = {
       loadingDate: date ?? (rawDate == null || rawDate === "" ? "" : null),
       driverName: String(get(driverColumn) ?? "").trim(),
@@ -213,6 +266,17 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
       supplierRate: rate,
       paidAdvance: advance,
       paidDate: readDate(get(paidDateColumn)),
+      containerNumber: String(get(containerNumberColumn) ?? "").trim(),
+      containerSize: String(get(containerSizeColumn) ?? "").trim(),
+      esrNumber: String(get(esrNumberColumn) ?? "").trim(),
+      naqalPermitNumber: String(get(permitNumberColumn) ?? "").trim(),
+      naqalPermitCharges: numberValue(permitChargesColumn),
+      waitingCharges: numberValue(waitingChargesColumn),
+      gatePassCharges: numberValue(gatePassChargesColumn),
+      washingCharges: numberValue(washingChargesColumn),
+      inspectionCharges: numberValue(inspectionChargesColumn),
+      offloadingDate: readDate(get(offloadingDateColumn)),
+      offloadingPoint: String(get(offloadingPointColumn) ?? "").trim(),
       confirmOverpayment: true,
     };
     const parsed = tripImportSchema.safeParse(raw);

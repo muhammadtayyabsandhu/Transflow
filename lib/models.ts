@@ -13,6 +13,17 @@ export interface TripFields {
   loadingDate: string;
   driverName: string;
   truckNumber: string;
+  containerNumber: string;
+  containerSize: string;
+  esrNumber: string;
+  naqalPermitNumber: string;
+  naqalPermitCharges: number;
+  waitingCharges: number;
+  gatePassCharges: number;
+  washingCharges: number;
+  inspectionCharges: number;
+  offloadingDate: string | null;
+  offloadingPoint: string;
   loadingNote: string;
   loadingPoint: string;
   paidTo: string;
@@ -38,6 +49,17 @@ const TripSchema = new Schema<TripFields>(
     loadingDate: { type: String },
     driverName: { type: String, trim: true, maxlength: 120 },
     truckNumber: { type: String, trim: true, maxlength: 40 },
+    containerNumber: { type: String, default: "", trim: true, maxlength: 60 },
+    containerSize: { type: String, default: "", trim: true, maxlength: 30 },
+    esrNumber: { type: String, default: "", trim: true, maxlength: 60 },
+    naqalPermitNumber: { type: String, default: "", trim: true, maxlength: 60 },
+    naqalPermitCharges: { type: Number, required: true, default: 0, min: 0 },
+    waitingCharges: { type: Number, required: true, default: 0, min: 0 },
+    gatePassCharges: { type: Number, required: true, default: 0, min: 0 },
+    washingCharges: { type: Number, required: true, default: 0, min: 0 },
+    inspectionCharges: { type: Number, required: true, default: 0, min: 0 },
+    offloadingDate: { type: String, default: null },
+    offloadingPoint: { type: String, default: "", trim: true, maxlength: 80 },
     loadingNote: { type: String, default: "", maxlength: 120 },
     loadingPoint: { type: String, trim: true, maxlength: 80 },
     paidTo: { type: String, default: "", maxlength: 120 },
@@ -77,6 +99,17 @@ export function serializeTrip(trip: TripDocument) {
     loadingDate: trip.loadingDate,
     driverName: trip.driverName,
     truckNumber: trip.truckNumber,
+    containerNumber: trip.containerNumber ?? "",
+    containerSize: trip.containerSize ?? "",
+    esrNumber: trip.esrNumber ?? "",
+    naqalPermitNumber: trip.naqalPermitNumber ?? "",
+    naqalPermitCharges: trip.naqalPermitCharges ?? 0,
+    waitingCharges: trip.waitingCharges ?? 0,
+    gatePassCharges: trip.gatePassCharges ?? 0,
+    washingCharges: trip.washingCharges ?? 0,
+    inspectionCharges: trip.inspectionCharges ?? 0,
+    offloadingDate: trip.offloadingDate ?? null,
+    offloadingPoint: trip.offloadingPoint ?? "",
     loadingNote: trip.loadingNote,
     loadingPoint: trip.loadingPoint,
     paidTo: trip.paidTo,

@@ -13,6 +13,17 @@ export type Trip = {
   loadingDate: string;
   driverName: string;
   truckNumber: string;
+  containerNumber: string;
+  containerSize: string;
+  esrNumber: string;
+  naqalPermitNumber: string;
+  naqalPermitCharges: number;
+  waitingCharges: number;
+  gatePassCharges: number;
+  washingCharges: number;
+  inspectionCharges: number;
+  offloadingDate: string | null;
+  offloadingPoint: string;
   loadingNote: string;
   loadingPoint: string;
   paidTo: string;

@@ -27,8 +27,8 @@ export async function GET(request: Request, context: RouteContext) {
     if (point && trip.loadingPoint !== point) return false;
     if (status === "unpaid" && balance <= 0) return false;
     if (status === "paid" && balance > 0) return false;
-    if (search && ![trip.driverName, trip.truckNumber, trip.loadingNote, trip.loadingPoint]
-      .some((value) => value.toLowerCase().includes(search))) return false;
+    if (search && ![trip.driverName, trip.truckNumber, trip.containerNumber, trip.esrNumber, trip.naqalPermitNumber, trip.loadingNote, trip.loadingPoint, trip.offloadingPoint, trip.paidTo]
+      .some((value) => String(value ?? "").toLowerCase().includes(search))) return false;
     return true;
   }).map((trip) => withBalance(serializeTrip(trip))));
 }

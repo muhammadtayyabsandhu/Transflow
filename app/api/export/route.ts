@@ -36,8 +36,8 @@ export async function GET(request: Request) {
       const balance = trip.supplierRate - trip.paidAdvance;
       if (status === "unpaid" && balance <= 0) return false;
       if (status === "paid" && balance > 0) return false;
-      if (search && ![trip.driverName, trip.truckNumber, trip.loadingNote, trip.loadingPoint, trip.paidTo]
-        .some((value) => value.toLowerCase().includes(search))) return false;
+      if (search && ![trip.driverName, trip.truckNumber, trip.containerNumber, trip.esrNumber, trip.naqalPermitNumber, trip.loadingNote, trip.loadingPoint, trip.offloadingPoint, trip.paidTo]
+        .some((value) => String(value ?? "").toLowerCase().includes(search))) return false;
       return true;
     });
     return { profile, trips: filtered };

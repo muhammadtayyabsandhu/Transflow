@@ -10,6 +10,17 @@ const draftSchema = z.object({
   loadingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   driverName: z.string().trim().min(1, "Enter a driver name."),
   truckNumber: z.string().trim().min(1, "Enter a truck number."),
+  containerNumber: z.string().trim(),
+  containerSize: z.string().trim(),
+  esrNumber: z.string().trim(),
+  naqalPermitNumber: z.string().trim(),
+  naqalPermitCharges: z.number().finite().nonnegative(),
+  waitingCharges: z.number().finite().nonnegative(),
+  gatePassCharges: z.number().finite().nonnegative(),
+  washingCharges: z.number().finite().nonnegative(),
+  inspectionCharges: z.number().finite().nonnegative(),
+  offloadingDate: z.string().nullable(),
+  offloadingPoint: z.string().trim(),
   loadingNote: z.string().trim(),
   loadingPoint: z.string().trim().min(1, "Choose or enter a loading point."),
   paidTo: z.string().trim(),
@@ -28,6 +39,17 @@ function emptyDraft(point = ""): TripDraft {
     loadingDate: "",
     driverName: "",
     truckNumber: "",
+    containerNumber: "",
+    containerSize: "",
+    esrNumber: "",
+    naqalPermitNumber: "",
+    naqalPermitCharges: 0,
+    waitingCharges: 0,
+    gatePassCharges: 0,
+    washingCharges: 0,
+    inspectionCharges: 0,
+    offloadingDate: null,
+    offloadingPoint: "",
     loadingNote: "",
     loadingPoint: point,
     paidTo: "",
@@ -118,7 +140,7 @@ export function TripDialog({
 
   return (
     <Dialog
-      description={`Add a trip under ${profileName}. The loading point and date stay selected after saving.`}
+      description={`Add a trip for company ${profileName}. The loading point and date stay selected after saving.`}
       onOpenChange={onOpenChange}
       open={open}
       title="Add trip"
@@ -157,9 +179,53 @@ export function TripDialog({
             <datalist id="driver-suggestions">{drivers.map((driver) => <option key={driver} value={driver} />)}</datalist>
           </label>
           <label className="form-field">
-            <span className="form-label">Truck no</span>
+            <span className="form-label">Truck number</span>
             <input autoComplete="off" className="input" list="truck-suggestions" onChange={(event) => update("truckNumber", event.target.value)} placeholder="e.g. DXB 48321" value={draft.truckNumber} />
             <datalist id="truck-suggestions">{trucks.map((truck) => <option key={truck} value={truck} />)}</datalist>
+          </label>
+          <label className="form-field">
+            <span className="form-label">Container number</span>
+            <input className="input" onChange={(event) => update("containerNumber", event.target.value)} placeholder="e.g. CONT 123456" value={draft.containerNumber} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Container size</span>
+            <input className="input" onChange={(event) => update("containerSize", event.target.value)} placeholder="e.g. 20ft / 40ft" value={draft.containerSize} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">ESR number</span>
+            <input className="input" onChange={(event) => update("esrNumber", event.target.value)} value={draft.esrNumber} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Naqal seekah permit number</span>
+            <input className="input" onChange={(event) => update("naqalPermitNumber", event.target.value)} value={draft.naqalPermitNumber} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Naqal seekah permit charges · AED</span>
+            <input className="input" min="0" onChange={(event) => update("naqalPermitCharges", Number(event.target.value))} step="0.01" type="number" value={draft.naqalPermitCharges} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Waiting charges · AED</span>
+            <input className="input" min="0" onChange={(event) => update("waitingCharges", Number(event.target.value))} step="0.01" type="number" value={draft.waitingCharges} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Gate pass charges · AED</span>
+            <input className="input" min="0" onChange={(event) => update("gatePassCharges", Number(event.target.value))} step="0.01" type="number" value={draft.gatePassCharges} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Washing charges · AED</span>
+            <input className="input" min="0" onChange={(event) => update("washingCharges", Number(event.target.value))} step="0.01" type="number" value={draft.washingCharges} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Inspection charges · AED</span>
+            <input className="input" min="0" onChange={(event) => update("inspectionCharges", Number(event.target.value))} step="0.01" type="number" value={draft.inspectionCharges} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Off-loading date</span>
+            <input className="input" onChange={(event) => update("offloadingDate", event.target.value || null)} type="date" value={draft.offloadingDate ?? ""} />
+          </label>
+          <label className="form-field">
+            <span className="form-label">Off-loading point</span>
+            <input className="input" onChange={(event) => update("offloadingPoint", event.target.value)} value={draft.offloadingPoint} />
           </label>
           <label className="form-field">
             <span className="form-label">Loading note / DO</span>
