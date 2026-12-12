@@ -19,11 +19,15 @@ globalWithMongoose.mongooseCache = cached;
 export async function connectToDatabase() {
   if (cached.connection) return cached.connection;
 
-  const uri = process.env.DATABASE_URL;
-  if (!uri) throw new Error("DATABASE_URL is not configured.");
+  const uri = process.env.DATABASE_URL ?? process.env.MONGODB_URI ?? process.env.MONGO_URL;
+  if (!uri) throw new Error("DATABASE_URL (or MONGODB_URI) is not configured.");
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, { bufferCommands: false });
+    cached.promise = mongoose.connect(uri, {
+      bufferCommands: false,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+    });
   }
 
   try {

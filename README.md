@@ -16,6 +16,7 @@ Anyone who can reach the app can view, change, or delete its data and use its im
 2. In **Network Access**, allow the IP address of the machine that runs TransFlow.
 3. Copy the cluster connection string. Replace its username, password, and cluster host as needed; URL-encode special characters in the password.
 4. Copy `.env.example` to `.env` and set `DATABASE_URL` to that connection string.
+   For hosted deployments, add `DATABASE_URL` (or `MONGODB_URI`) in the hosting provider's environment variables.
 
 TransFlow uses Mongoose schemas and models. MongoDB creates collections and indexes when the app connects. Trip numbering, Excel imports, and backup restoration use transactions, so use Atlas or another MongoDB replica set.
 
