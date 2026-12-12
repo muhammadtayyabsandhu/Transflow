@@ -302,6 +302,7 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
     imported.push({
       ...tripData,
       paidDate: tripData.paidDate ?? null,
+      offloadingDate: tripData.offloadingDate ?? null,
       profileId,
       tripNumber: Number.isSafeInteger(tripId) && tripId > 0 ? tripId : 0,
     });
