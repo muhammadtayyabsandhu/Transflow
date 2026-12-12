@@ -3,9 +3,6 @@ import { connectToDatabase } from "@/lib/db";
 import { ProfileModel, TripModel, serializeProfile } from "@/lib/models";
 import { isDuplicateKeyError } from "@/lib/mongo-utils";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   try {
     await connectToDatabase();
