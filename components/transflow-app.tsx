@@ -40,28 +40,14 @@ import type { ProfileSummary, Trip, TripDraft, TripFilters } from "@/lib/types";
 type View = "profiles" | "overview" | "trips" | "today";
 type SortKey = "tripNumber" | "loadingDate" | "supplierRate" | "supplierBalance";
 type EditableKey =
-  | "loadingDate" | "driverName" | "truckNumber" | "containerNumber" | "containerSize"
-  | "esrNumber" | "naqalPermitNumber" | "naqalPermitCharges" | "waitingCharges"
-  | "gatePassCharges" | "washingCharges" | "inspectionCharges" | "offloadingDate"
-  | "offloadingPoint" | "loadingNote" | "loadingPoint" | "paidTo" | "supplierRate"
-  | "paidAdvance" | "paidDate";
+  | "loadingDate" | "driverName" | "truckNumber" | "loadingNote" | "loadingPoint"
+  | "paidTo" | "supplierRate" | "paidAdvance" | "paidDate";
 type TripEdits = Partial<Record<EditableKey, string>>;
 
 const editableColumns: Array<{ key: EditableKey; label: string; type: "text" | "date" | "number" }> = [
   { key: "loadingDate", label: "Loading date", type: "date" },
   { key: "driverName", label: "Driver name", type: "text" },
   { key: "truckNumber", label: "Truck number", type: "text" },
-  { key: "containerNumber", label: "Container number", type: "text" },
-  { key: "containerSize", label: "Container size", type: "text" },
-  { key: "esrNumber", label: "ESR number", type: "text" },
-  { key: "naqalPermitNumber", label: "Naqal seekah permit", type: "text" },
-  { key: "naqalPermitCharges", label: "Permit charges", type: "number" },
-  { key: "waitingCharges", label: "Waiting charges", type: "number" },
-  { key: "gatePassCharges", label: "Gate pass charges", type: "number" },
-  { key: "washingCharges", label: "Washing charges", type: "number" },
-  { key: "inspectionCharges", label: "Inspection charges", type: "number" },
-  { key: "offloadingDate", label: "Off-loading date", type: "date" },
-  { key: "offloadingPoint", label: "Off-loading point", type: "text" },
   { key: "loadingNote", label: "Loading note / DO", type: "text" },
   { key: "loadingPoint", label: "Loading point", type: "text" },
   { key: "paidTo", label: "Paid to", type: "text" },
@@ -283,7 +269,7 @@ function TripsTable({
         title={`Click to edit ${column.label.toLowerCase()}`}
         type="button"
       >
-        {["supplierRate", "paidAdvance", "naqalPermitCharges", "waitingCharges", "gatePassCharges", "washingCharges", "inspectionCharges"].includes(key)
+        {["supplierRate", "paidAdvance"].includes(key)
           ? currency(Number(current))
           : current || <span style={{ color: "#b1bbb6" }}>—</span>}
       </button>
@@ -320,14 +306,15 @@ function TripsTable({
         <thead>
           <tr>
             <th><button className="table-cell-button" onClick={() => toggleSort("tripNumber")} type="button">SL / Trip ID</button></th>
-            {editableColumns.map((column) => (
+            {editableColumns.slice(0, 5).map((column) => (
               <th key={column.key}>{column.key === "loadingDate"
                 ? <button className="table-cell-button" onClick={() => toggleSort("loadingDate")} type="button">{column.label}</button>
                 : column.label}</th>
             ))}
             <th>Transporter (supplier)</th>
-            <th><button className="table-cell-button" onClick={() => toggleSort("supplierBalance")} type="button">Balance</button></th>
-            <th>Payment</th>
+            {editableColumns.slice(5, 8).map((column) => <th key={column.key}>{column.label}</th>)}
+            <th><button className="table-cell-button" onClick={() => toggleSort("supplierBalance")} type="button">Supplier balance</button></th>
+            {editableColumns.slice(8).map((column) => <th key={column.key}>{column.label}</th>)}
             <th aria-label="Actions" />
           </tr>
         </thead>
@@ -335,16 +322,13 @@ function TripsTable({
           {sortedTrips.map((trip) => (
             <tr key={`${profileId}-${trip.id}`}>
               <td className="trip-number">#{String(trip.tripNumber).padStart(3, "0")}</td>
-              {editableColumns.map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
+              {editableColumns.slice(0, 5).map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
               <td>{profileName}</td>
+              {editableColumns.slice(5, 8).map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
               <td>
                 <span className={`balance-badge ${trip.supplierBalance > 0 ? "due" : "clear"}`}>{currency(trip.supplierBalance)}</span>
               </td>
-              <td>
-                <span className={`balance-badge ${trip.supplierBalance > 0 ? "due" : "clear"}`}>
-                  {trip.supplierBalance > 0 ? "Due" : "Cleared"}
-                </span>
-              </td>
+              {editableColumns.slice(8).map((column) => <td key={column.key}>{editableCell(trip, column.key)}</td>)}
               <td>
                 <div className="table-actions">
                   {drafts[trip.id] && (
@@ -370,7 +354,7 @@ function TripsTable({
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={editableColumns.length + 2}>TOTAL · {trips.length} {trips.length === 1 ? "trip" : "trips"}</td>
+            <td colSpan={10}>TOTAL · {trips.length} {trips.length === 1 ? "trip" : "trips"}</td>
             <td className="table-total">{currency(totals.balance)}</td>
             <td colSpan={2} />
           </tr>
@@ -768,7 +752,7 @@ export function TransflowApp() {
   async function saveTripChanges(tripId: string, rawChanges: TripEdits): Promise<boolean> {
     const trip = trips.find((item) => item.id === tripId);
     if (!trip) return false;
-    const numericKeys: EditableKey[] = ["supplierRate", "paidAdvance", "naqalPermitCharges", "waitingCharges", "gatePassCharges", "washingCharges", "inspectionCharges"];
+    const numericKeys: EditableKey[] = ["supplierRate", "paidAdvance"];
     const changes: Record<string, unknown> = {};
     for (const [field, rawValue] of Object.entries(rawChanges) as Array<[EditableKey, string]>) {
       if (numericKeys.includes(field)) {

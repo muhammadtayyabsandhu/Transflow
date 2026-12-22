@@ -12,20 +12,9 @@ const columns = [
   "Transporter (supplier)",
   "Paid to",
   "Supplier rate",
-  "PAID ADV",
+  "Paid advance",
   "Supplier balance",
-  "PAID DATE",
-  "Container number",
-  "Container size",
-  "ESR number",
-  "Naqal seekah permit number",
-  "Naqal seekah permit charges",
-  "Waiting charges",
-  "Gate pass charges",
-  "Washing charges",
-  "Inspection charges",
-  "Off-loading date",
-  "Off-loading point",
+  "Paid date",
 ];
 
 export class WorkbookImportError extends Error {}
@@ -49,19 +38,44 @@ function addTripSheet(
   usedNames: Set<string>,
 ) {
   const worksheet = workbook.addWorksheet(uniqueSheetName(profileName, usedNames));
-  worksheet.columns = columns.map((header, index) => ({
-    header,
-    key: String(index),
-    width: [13, 15, 22, 16, 20, 18, 22, 18, 16, 14, 18, 15, 18, 16, 16, 24, 20, 18, 18, 18, 20, 16, 18][index],
-  }));
-  worksheet.views = [{ state: "frozen", ySplit: 1 }];
-  worksheet.autoFilter = { from: "A1", to: "W1" };
-  worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  worksheet.mergeCells("A1:L1");
+  worksheet.mergeCells("A2:L2");
+  worksheet.getCell("A1").value = profileName;
+  worksheet.getCell("A2").value = `COMPANY TRIP REGISTER  ·  Generated ${new Date().toLocaleDateString("en-AE", { day: "2-digit", month: "short", year: "numeric" })}`;
+  worksheet.getRow(1).height = 36;
+  worksheet.getRow(1).font = { bold: true, size: 18, color: { argb: "FFFFFFFF" } };
   worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B35" } };
+  worksheet.getRow(1).alignment = { horizontal: "left", vertical: "middle", indent: 1 };
+  worksheet.getRow(2).height = 24;
+  worksheet.getRow(2).font = { bold: true, size: 10, color: { argb: "FF355B52" } };
+  worksheet.getRow(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8F0EC" } };
+  worksheet.getRow(2).alignment = { horizontal: "left", vertical: "middle", indent: 1 };
+  worksheet.columns = columns.map((_, index) => ({
+    key: String(index),
+    width: [13, 15, 22, 16, 20, 18, 22, 18, 16, 14, 18, 15][index],
+  }));
+  columns.forEach((header, index) => {
+    worksheet.getCell(3, index + 1).value = header;
+  });
+  worksheet.views = [{ state: "frozen", ySplit: 3 }];
+  worksheet.autoFilter = { from: "A3", to: "L3" };
+  worksheet.getRow(3).height = 28;
+  worksheet.getRow(3).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  worksheet.getRow(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF277C65" } };
+  worksheet.getRow(3).alignment = { vertical: "middle", wrapText: true };
+  worksheet.pageSetup = {
+    paperSize: 9,
+    orientation: "landscape",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    printTitlesRow: "1:3",
+    margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+  };
 
   trips.forEach((trip, index) => {
-    const rowNumber = index + 2;
-    worksheet.addRow([
+    const rowNumber = index + 4;
+    const row = worksheet.addRow([
       trip.tripNumber,
       trip.loadingDate,
       trip.driverName,
@@ -74,49 +88,37 @@ function addTripSheet(
       trip.paidAdvance,
       { formula: `I${rowNumber}-J${rowNumber}`, result: trip.supplierRate - trip.paidAdvance },
       trip.paidDate ?? "",
-      trip.containerNumber ?? "",
-      trip.containerSize ?? "",
-      trip.esrNumber ?? "",
-      trip.naqalPermitNumber ?? "",
-      trip.naqalPermitCharges ?? 0,
-      trip.waitingCharges ?? 0,
-      trip.gatePassCharges ?? 0,
-      trip.washingCharges ?? 0,
-      trip.inspectionCharges ?? 0,
-      trip.offloadingDate ?? "",
-      trip.offloadingPoint ?? "",
     ]);
+    row.height = 22;
+    row.alignment = { vertical: "middle" };
+    row.border = { bottom: { style: "hair", color: { argb: "FFD8E2DD" } } };
+    if (index % 2 === 1) {
+      row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F7F5" } };
+    }
   });
 
-  const totalRow = trips.length + 2;
+  const firstDataRow = 4;
+  const totalRow = trips.length + firstDataRow;
   const lastDataRow = totalRow - 1;
   worksheet.addRow([
     "TOTAL",
     "", "", "", "", "", "", "",
-    trips.length ? { formula: `SUM(I2:I${lastDataRow})` } : 0,
-    trips.length ? { formula: `SUM(J2:J${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(I${firstDataRow}:I${lastDataRow})` } : 0,
+    trips.length ? { formula: `SUM(J${firstDataRow}:J${lastDataRow})` } : 0,
     trips.length ? { formula: `I${totalRow}-J${totalRow}` } : 0,
-    "", "", "", "", "",
-    trips.length ? { formula: `SUM(Q2:Q${lastDataRow})` } : 0,
-    trips.length ? { formula: `SUM(R2:R${lastDataRow})` } : 0,
-    trips.length ? { formula: `SUM(S2:S${lastDataRow})` } : 0,
-    trips.length ? { formula: `SUM(T2:T${lastDataRow})` } : 0,
-    trips.length ? { formula: `SUM(U2:U${lastDataRow})` } : 0,
-    "", "",
+    "",
   ]);
-  worksheet.getRow(totalRow).font = { bold: true };
+  worksheet.getRow(totalRow).height = 26;
+  worksheet.getRow(totalRow).font = { bold: true, color: { argb: "FF173B35" } };
+  worksheet.getRow(totalRow).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8F0EC" } };
   worksheet.getRow(totalRow).border = { top: { style: "thin", color: { argb: "FFCBD5D1" } } };
   worksheet.getColumn(9).numFmt = '"AED" #,##0.00';
   worksheet.getColumn(10).numFmt = '"AED" #,##0.00';
   worksheet.getColumn(11).numFmt = '"AED" #,##0.00';
-  for (const columnNumber of [17, 18, 19, 20, 21]) {
-    worksheet.getColumn(columnNumber).numFmt = '"AED" #,##0.00';
-  }
   worksheet.eachRow((row, rowNumber) => {
-    if (rowNumber > 1 && rowNumber < totalRow) {
-      row.getCell(2).numFmt = "yyyy-mm-dd";
-      row.getCell(12).numFmt = "yyyy-mm-dd";
-      row.getCell(22).numFmt = "yyyy-mm-dd";
+    if (rowNumber >= firstDataRow && rowNumber < totalRow) {
+      row.getCell(2).numFmt = "dd-mmm-yyyy";
+      row.getCell(12).numFmt = "dd-mmm-yyyy";
     }
   });
 }
@@ -181,9 +183,23 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
   const worksheet = workbook.worksheets[0];
   if (!worksheet) throw new WorkbookImportError("The workbook has no worksheets.");
 
-  const headerRow = worksheet.getRow(1);
-  const headers = new Map<string, number>();
-  headerRow.eachCell((cell, column) => headers.set(normalizedHeader(cellValue(cell.value)), column));
+  let headerRowNumber = 1;
+  let headers = new Map<string, number>();
+  for (let rowNumber = 1; rowNumber <= worksheet.rowCount; rowNumber += 1) {
+    const rowHeaders = new Map<string, number>();
+    worksheet.getRow(rowNumber).eachCell((cell, column) => {
+      rowHeaders.set(normalizedHeader(cellValue(cell.value)), column);
+    });
+    if (
+      ["Loading date", "Date"].some((name) => rowHeaders.has(normalizedHeader(name))) &&
+      ["Driver name", "Driver"].some((name) => rowHeaders.has(normalizedHeader(name))) &&
+      ["Truck no", "Truck number", "Truck"].some((name) => rowHeaders.has(normalizedHeader(name)))
+    ) {
+      headerRowNumber = rowNumber;
+      headers = rowHeaders;
+      break;
+    }
+  }
   const column = (...names: string[]) => names.map(normalizedHeader).map((name) => headers.get(name)).find(Boolean);
   const tripNumberColumn = column("SL / Trip ID", "Trip ID", "SL");
   const dateColumn = column("Loading date", "Date");
@@ -243,7 +259,7 @@ export async function parseTripWorkbook(buffer: Uint8Array, profileId: string) {
       const value = cellValue(cell.value);
       if (value != null && value !== "") hasValues = true;
     });
-    if (rowNumber === 1 || !hasValues) return;
+    if (rowNumber <= headerRowNumber || !hasValues) return;
     const get = (index?: number) => index ? cellValue(row.getCell(index).value) : null;
     if (String(get(1) ?? "").trim().toLowerCase() === "total") return;
     const rawDate = get(dateColumn);

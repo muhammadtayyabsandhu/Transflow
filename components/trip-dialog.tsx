@@ -184,50 +184,6 @@ export function TripDialog({
             <datalist id="truck-suggestions">{trucks.map((truck) => <option key={truck} value={truck} />)}</datalist>
           </label>
           <label className="form-field">
-            <span className="form-label">Container number</span>
-            <input className="input" onChange={(event) => update("containerNumber", event.target.value)} placeholder="e.g. CONT 123456" value={draft.containerNumber} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Container size</span>
-            <input className="input" onChange={(event) => update("containerSize", event.target.value)} placeholder="e.g. 20ft / 40ft" value={draft.containerSize} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">ESR number</span>
-            <input className="input" onChange={(event) => update("esrNumber", event.target.value)} value={draft.esrNumber} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Naqal seekah permit number</span>
-            <input className="input" onChange={(event) => update("naqalPermitNumber", event.target.value)} value={draft.naqalPermitNumber} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Naqal seekah permit charges · AED</span>
-            <input className="input" min="0" onChange={(event) => update("naqalPermitCharges", Number(event.target.value))} step="0.01" type="number" value={draft.naqalPermitCharges} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Waiting charges · AED</span>
-            <input className="input" min="0" onChange={(event) => update("waitingCharges", Number(event.target.value))} step="0.01" type="number" value={draft.waitingCharges} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Gate pass charges · AED</span>
-            <input className="input" min="0" onChange={(event) => update("gatePassCharges", Number(event.target.value))} step="0.01" type="number" value={draft.gatePassCharges} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Washing charges · AED</span>
-            <input className="input" min="0" onChange={(event) => update("washingCharges", Number(event.target.value))} step="0.01" type="number" value={draft.washingCharges} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Inspection charges · AED</span>
-            <input className="input" min="0" onChange={(event) => update("inspectionCharges", Number(event.target.value))} step="0.01" type="number" value={draft.inspectionCharges} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Off-loading date</span>
-            <input className="input" onChange={(event) => update("offloadingDate", event.target.value || null)} type="date" value={draft.offloadingDate ?? ""} />
-          </label>
-          <label className="form-field">
-            <span className="form-label">Off-loading point</span>
-            <input className="input" onChange={(event) => update("offloadingPoint", event.target.value)} value={draft.offloadingPoint} />
-          </label>
-          <label className="form-field">
             <span className="form-label">Loading note / DO</span>
             <input className="input" onChange={(event) => update("loadingNote", event.target.value)} placeholder="Delivery order no." value={draft.loadingNote} />
           </label>
@@ -243,7 +199,7 @@ export function TripDialog({
             <span className="form-label">Paid advance · AED</span>
             <input className="input" min="0" onChange={(event) => update("paidAdvance", Number(event.target.value))} step="0.01" type="number" value={draft.paidAdvance} />
           </label>
-          <label className="form-field full">
+          <label className="form-field">
             <span className="form-label">Paid date</span>
             <input className="input" onChange={(event) => update("paidDate", event.target.value || null)} type="date" value={draft.paidDate ?? ""} />
           </label>
