@@ -763,7 +763,7 @@ export function TransflowApp() {
         }
         changes[field] = amount;
       } else {
-        changes[field] = (field === "paidDate" || field === "offloadingDate") && rawValue === ""
+        changes[field] = field === "paidDate" && rawValue === ""
           ? null
           : rawValue;
       }
